@@ -1,6 +1,6 @@
 import os
 import requests
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 
 app = Flask(__name__)
@@ -8,6 +8,12 @@ CORS(app)  # Permite que o seu site envie dados para cá
 
 PASTA_FOTOS = 'fotos_recebidas'
 os.makedirs(PASTA_FOTOS, exist_ok=True)
+
+
+@app.route('/')
+def inicio():
+    return "<h3>Servidor online! Acesse <a href='/ver-fotos'>/ver-fotos</a> para ver as imagens salvas.</h3>"
+
 
 @app.route('/salvar-do-drive', methods=['POST'])
 def salvar_do_drive():
@@ -47,6 +53,37 @@ def salvar_do_drive():
         'novos_salvos': len(salvos),
         'total_recebido': len(arquivos)
     })
+
+
+# Permite que o navegador abra cada foto individualmente
+@app.route('/fotos/<nome_arquivo>')
+def servir_foto(nome_arquivo):
+    return send_from_directory(PASTA_FOTOS, nome_arquivo)
+
+
+# Página simples listando todas as fotos já salvas no servidor
+@app.route('/ver-fotos')
+def ver_fotos():
+    if not os.path.exists(PASTA_FOTOS):
+        return "<h3>Nenhuma foto recebida ainda.</h3>"
+
+    arquivos = os.listdir(PASTA_FOTOS)
+    if not arquivos:
+        return "<h3>A pasta está vazia. Nenhuma foto recebida ainda.</h3>"
+
+    html = "<h2>Fotos salvas no servidor</h2><div style='display:flex; flex-wrap:wrap; gap:15px;'>"
+    for nome in arquivos:
+        html += f"""
+        <div style='border:1px solid #ccc; padding:8px; border-radius:8px; text-align:center; width:160px; font-family:Arial;'>
+            <a href='/fotos/{nome}' target='_blank'>
+                <img src='/fotos/{nome}' style='width:140px; height:140px; object-fit:cover; border-radius:4px;'>
+            </a>
+            <p style='font-size:11px; word-break:break-all;'>{nome}</p>
+        </div>
+        """
+    html += "</div>"
+    return html
+
 
 if __name__ == '__main__':
     print("Servidor rodando em http://localhost:5000")
